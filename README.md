@@ -1,5 +1,5 @@
 # QSB
-
+[![Release assets](https://github.com/kubrick06010/qsb/actions/workflows/release-assets.yml/badge.svg)](https://github.com/kubrick06010/qsb/actions/workflows/release-assets.yml)
 QSB is a clean-room Swift modernization of WinQSB-style operations research
 workflows. It provides a portable core library, a command-line tool, normalized
 JSON formats, and a native macOS shell for educational model parsing, solving,

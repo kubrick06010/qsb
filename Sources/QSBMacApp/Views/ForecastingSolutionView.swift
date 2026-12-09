@@ -298,7 +298,10 @@ struct ForecastingSolutionView: View {
             }
 
             DisclosureGroup("Structured values") {
-                LazyVStack(alignment: .leading, spacing: 4) {
+                // Eager VStack on purpose: inside the two-axis ScrollView a
+                // LazyVStack never realized rows below the initial viewport
+                // after expanding, hiding forecast periods past the first.
+                VStack(alignment: .leading, spacing: 4) {
                     HStack {
                         Text("Period").frame(width: 140, alignment: .leading)
                         Text("Observed").frame(width: 100, alignment: .trailing)

@@ -10,25 +10,14 @@ struct ContentView: View {
         NavigationSplitView {
             SidebarView(selection: $workspace.selectedPane, workspace: workspace)
         } detail: {
-            switch workspace.selectedPane ?? .model {
-            case .overview:
-                if workspace.hasModel {
-                    ModelOverviewView(workspace: workspace)
-                } else {
-                    EmptyWorkspaceView(workspace: workspace)
-                }
-            case .model:
-                ModelEditorView(workspace: workspace)
-            case .validation:
-                ValidationView(workspace: workspace)
-            case .run:
-                RunConfigurationView(workspace: workspace)
-            case .solution:
-                SolutionView(workspace: workspace)
-            case .json:
-                JSONRepresentationView(workspace: workspace, solution: workspace.hasSolution)
-            case .runDetails:
-                RunDetailsView(workspace: workspace)
+            // The status bar is stacked below the detail content rather than
+            // applied with safeAreaInset on the split view: on macOS that inset
+            // does not reach scroll views inside the detail column, so their
+            // last rows ended up hidden behind the bar at the scroll limit.
+            VStack(spacing: 0) {
+                detailContent
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                StatusBar(workspace: workspace)
             }
         }
         .toolbar {
@@ -202,8 +191,29 @@ struct ContentView: View {
         ) { result in
             workspace.recordExportResult(result, label: "solution")
         }
-        .safeAreaInset(edge: .bottom) {
-            StatusBar(workspace: workspace)
+    }
+
+    @ViewBuilder
+    private var detailContent: some View {
+        switch workspace.selectedPane ?? .model {
+        case .overview:
+            if workspace.hasModel {
+                ModelOverviewView(workspace: workspace)
+            } else {
+                EmptyWorkspaceView(workspace: workspace)
+            }
+        case .model:
+            ModelEditorView(workspace: workspace)
+        case .validation:
+            ValidationView(workspace: workspace)
+        case .run:
+            RunConfigurationView(workspace: workspace)
+        case .solution:
+            SolutionView(workspace: workspace)
+        case .json:
+            JSONRepresentationView(workspace: workspace, solution: workspace.hasSolution)
+        case .runDetails:
+            RunDetailsView(workspace: workspace)
         }
     }
 }

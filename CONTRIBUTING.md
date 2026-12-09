@@ -35,6 +35,21 @@ Before opening a pull request:
 4. Describe the user-facing behavior changed by the PR.
 5. Mention any tests that were skipped and why.
 
+## Releases
+
+The `Release assets` workflow builds the Apple Silicon app and CLI on a
+macOS runner, verifies the examples and manual parity, and publishes a GitHub
+release with the binaries and `BINARY-SHA256SUMS.txt`. Start it either way:
+
+- push a numeric tag: `git tag v1.2.3 && git push origin v1.2.3`;
+- or run it manually: `gh workflow run release-assets.yml -f version=1.2.3`,
+  which creates tag `v1.2.3` at the selected ref.
+
+The workflow refuses to touch a release that already exists. Release notes
+are generated from merged pull requests; edit them afterwards if needed.
+Manual PDFs and the examples archive are not built by the workflow; attach
+them to the release by hand when they change.
+
 ## Issue Reports
 
 Good issues include:

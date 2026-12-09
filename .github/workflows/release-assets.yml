@@ -1,12 +1,13 @@
 name: Release assets
 
 on:
+  push:
+    tags: ['v*.*.*']
   workflow_dispatch:
     inputs:
       version:
-        description: Numeric release version (major.minor.patch)
+        description: Numeric release version (major.minor.patch); publishes tag v<version> at the selected ref
         required: true
-        default: '1.0.0'
 
 permissions:
   contents: read
@@ -14,8 +15,25 @@ permissions:
 jobs:
   macos-arm64:
     runs-on: macos-15
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
+      - name: Resolve release version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="$INPUT_VERSION"
+          fi
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Release version must be numeric major.minor.patch, got '$version'"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Select Xcode 16.2 SDK
         run: sudo xcode-select -s /Applications/Xcode_16.2.app/Contents/Developer
       - uses: swift-actions/setup-swift@7ca6abe6b3b0e8b5421b88be48feee39cbf52c6a
@@ -31,7 +49,7 @@ jobs:
         run: python3 manual/verify_translation.py
       - name: Package and verify application launch
         env:
-          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
         run: python3 script/package_release.py --build-dir "$(swift build -c release --show-bin-path)" --output-dir dist/release-assets --version "$RELEASE_VERSION" --verify-launch
       - uses: actions/upload-artifact@v4
         with:
@@ -41,3 +59,38 @@ jobs:
             dist/release-assets/*.zip
             dist/release-assets/*.tar.gz
             dist/release-assets/BINARY-SHA256SUMS.txt
+
+  publish:
+    needs: macos-arm64
+    runs-on: ubuntu-24.04
+    # Only this job can write; building and packaging stay read-only.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-binaries
+          path: release-binaries
+      - name: Create GitHub release and upload binaries
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.macos-arm64.outputs.version }}
+        run: |
+          tag="v$VERSION"
+          # Never replace the binaries of a release that already exists.
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Release $tag already exists; bump the version or delete that release first"
+            exit 1
+          fi
+          # A manual run may name a tag that already exists; the binaries were
+          # built from GITHUB_SHA, so that tag must point at the same commit.
+          if tag_sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha 2>/dev/null)" \
+             && [ "$tag_sha" != "$GITHUB_SHA" ]; then
+            echo "::error::Tag $tag points at $tag_sha, but the binaries were built from $GITHUB_SHA"
+            exit 1
+          fi
+          gh release create "$tag" release-binaries/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "QSB $VERSION" \
+            --generate-notes

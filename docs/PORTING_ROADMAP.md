@@ -459,6 +459,8 @@ Implemented:
   backend metadata;
 - public structured validation and a named `ForecastingBackend` seam with
   native educational and validation-only implementations;
+- a pre-solve rank diagnostic (`forecasting.regression.rankDeficient`) for
+  degenerate regression design matrices;
 - generic `export-forecast-json`, `solve-forecast-json`, and
   `validate-forecast-json` CLI workflows.
 - normalized forecasting request detection, import, validation, and solving in
@@ -467,8 +469,6 @@ Implemented:
 
 Recommended next:
 
-- add an explicit pre-solve rank diagnostic for degenerate regression design
-  matrices (the QR solver currently reports rank deficiency during solving);
 - document which results are expected to match WinQSB and which are modern educational approximations;
 - classify any future unimplemented forecasting variant explicitly rather than
   treating it as part of the current verified surface.
